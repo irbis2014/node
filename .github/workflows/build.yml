@@ -1,0 +1,55 @@
+name: Build Firmware & LittleFS
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install Cores
+        run: |
+          arduino-cli config init
+          arduino-cli config set library.enable_unsafe_install true
+          arduino-cli config add board_manager.additional_urls https://github.com
+          arduino-cli config add board_manager.additional_urls https://esp8266.com
+          arduino-cli core update-index
+          arduino-cli core install STMicroelectronics:stm32
+          arduino-cli core install esp8266:esp8266
+
+      - name: Install Libraries
+        run: |
+          xargs -a stm32_core/libs.txt -d '\n' arduino-cli lib install
+          xargs -a esp12s_gateway/libs.txt -d '\n' arduino-cli lib install
+          arduino-cli lib install --git-url https://github.com
+          arduino-cli lib install --git-url https://github.com
+
+      - name: Compile STM32 Blue Pill
+        run: |
+          arduino-cli compile --fqbn STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8 \
+            --output-dir build/stm32 stm32_core/stm32_core.ino
+
+      - name: Compile ESP-12S Firmware
+        run: |
+          arduino-cli compile --fqbn esp8266:esp8266:generic:eesz=4M2M \
+            --build-property "build.extra_flags=-DELEGANTOTA_USE_ASYNC_WEBSERVER=1" \
+            --output-dir build/esp12s esp12s_gateway/esp12s_gateway.ino
+
+      - name: Build LittleFS Image
+        run: |
+          MKLITTLEFS=$(find ~/.arduino15/packages/esp8266/tools/mklittlefs -name "mklittlefs" | head -n 1)
+          $MKLITTLEFS -c esp12s_gateway/data -p 256 -b 8192 -s 2072576 build/esp12s/littlefs.bin
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-binaries
+          path: build/
