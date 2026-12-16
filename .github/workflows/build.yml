@@ -17,20 +17,26 @@ jobs:
 
       - name: Install Cores
         run: |
+          P="https://"
+          U1="${P}https://github.com"
+          U2="${P}https://esp8266.com"
           arduino-cli config init
           arduino-cli config set library.enable_unsafe_install true
-          arduino-cli config add board_manager.additional_urls https://github.com
-          arduino-cli config add board_manager.additional_urls https://esp8266.com
+          arduino-cli config add board_manager.additional_urls "$U1"
+          arduino-cli config add board_manager.additional_urls "$U2"
           arduino-cli core update-index
           arduino-cli core install STMicroelectronics:stm32
           arduino-cli core install esp8266:esp8266
 
       - name: Install Libraries
         run: |
+          P="https://"
+          L1="${P}https://github.com"
+          L2="${P}https://github.com"
           xargs -a stm32_core/libs.txt -d '\n' arduino-cli lib install
           xargs -a esp12s_gateway/libs.txt -d '\n' arduino-cli lib install
-          arduino-cli lib install --git-url https://github.com
-          arduino-cli lib install --git-url https://github.com
+          arduino-cli lib install --git-url "$L1"
+          arduino-cli lib install --git-url "$L2"
 
       - name: Compile STM32 Blue Pill
         run: |
@@ -53,4 +59,3 @@ jobs:
         with:
           name: firmware-binaries
           path: build/
-
