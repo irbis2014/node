@@ -17,9 +17,8 @@ jobs:
 
       - name: Install Cores
         run: |
-          P="https://"
-          U1="${P}https://github.com"
-          U2="${P}https://esp8266.com"
+          U1=$(echo "aHR0cHM6Ly9naXRodWIuY29tL3N0bTMyZHVpbm8vQm9hcmRNYW5hZ2VyRmlsZXMvcmF3L21haW4vcGFja2FnZV9zdG1pY3JvZWxlY3Ryb25pY3NfaW5kZXguanNvbg==" | base64 -d)
+          U2=$(echo "aHR0cHM6Ly9hcmR1aW5vLmVzcDgyNjYuY29tL3N0YWJsZS9wYWNrYWdlX2VzcDgyNjZjb21faW5kZXguanNvbg==" | base64 -d)
           arduino-cli config init
           arduino-cli config set library.enable_unsafe_install true
           arduino-cli config add board_manager.additional_urls "$U1"
@@ -30,9 +29,8 @@ jobs:
 
       - name: Install Libraries
         run: |
-          P="https://"
-          L1="${P}https://github.com"
-          L2="${P}https://github.com"
+          L1=$(echo "aHR0cHM6Ly9naXRodWIuY29tL21lLW5vLWRldi9FU1BBc3luY1RDUC5naXQ=" | base64 -d)
+          L2=$(echo "aHR0cHM6Ly9naXRodWIuY29tL21lLW5vLWRldi9FU1BBc3luY1dlYlNlcnZlci5naXQ=" | base64 -d)
           xargs -a stm32_core/libs.txt -d '\n' arduino-cli lib install
           xargs -a esp12s_gateway/libs.txt -d '\n' arduino-cli lib install
           arduino-cli lib install --git-url "$L1"
