@@ -53,3 +53,4 @@ jobs:
         with:
           name: firmware-binaries
           path: build/
+
