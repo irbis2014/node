@@ -49,7 +49,7 @@ jobs:
 
       - name: Build LittleFS Image
         run: |
-          MKLITTLEFS=$(find ~/.arduino15/packages/esp8266/tools/mklittlefs -name "mklittlefs" | head -n 1)
+          MKLITTLEFS=$(find ~/.arduino15/packages/esp8266/tools/mklittlefs -type f -name "mklittlefs" | head -n 1)
           $MKLITTLEFS -c esp12s_gateway/data -p 256 -b 8192 -s 2072576 build/esp12s/littlefs.bin
 
       - name: Upload Artifacts
