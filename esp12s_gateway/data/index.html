@@ -1,1 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Умный дом — Панель управления</title>
+  <style>
+    body { font-family: sans-serif; background: #121212; color: #eee; margin: 0; padding: 15px; }
+    .container { max-width: 600px; margin: auto; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+    .tab-btn { flex: 1; padding: 10px; background: #1e1e1e; color: #aaa; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .tab-btn.active { background: #0288d1; color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+    .card { background: #1e1e1e; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .val { font-size: 1.7em; font-weight: bold; margin: 10px 0; color: #4fc3f7; }
+    .alarm { background: #b71c1c !important; }
+    button.ctrl { width: 100%; padding: 12px; font-size: 1em; border: none; border-radius: 6px; cursor: pointer; background: #333; color: #fff; }
+    button.ctrl.on { background: #2e7d32; }
+    .form-group { text-align: left; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85em; color: #aaa; margin-bottom: 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 6px; border: 1px solid #333; background: #252525; color: #fff; }
+    .btn-save { background: #0288d1; margin-top: 10px; }
+    .btn-ota { display: block; text-align: center; background: #455a64; color: #fff; text-decoration: none; padding: 12px; border-radius: 6px; margin-top: 15px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('main', this)">Датчики и Реле</button>
+      <button class="tab-btn" onclick="showTab('settings', this)">Настройки</button>
+    </div>
 
+    <div id="tab-main" class="grid">
+      <div class="card"><div>Температура</div><div class="val" id="t">-- °C</div></div>
+      <div class="card"><div>Влажность</div><div class="val" id="h">-- %</div></div>
+      <div class="card"><div>Давление</div><div class="val" id="p">-- мм</div></div>
+      <div class="card" id="gasCard"><div>Газ (MQ)</div><div class="val" id="gas">--</div></div>
+      <div class="card" id="vibCard"><div>Вибрация</div><div class="val" id="vib">Норма</div></div>
+      <div class="card" id="sndCard"><div>Звук</div><div class="val" id="snd">Тихо</div></div>
+      <div class="card"><div>Реле 1</div><button class="ctrl" id="btn1" onclick="toggle(1)">Выкл</button></div>
+      <div class="card"><div>Реле 2 (Вытяжка)</div><button class="ctrl" id="btn2" onclick="toggle(2)">Выкл</button></div>
+    </div>
+
+    <div id="tab-settings" class="card hidden">
+      <form onsubmit="saveCfg(event)">
+        <div class="form-group"><label>Имя сети Wi-Fi (SSID)</label><input type="text" id="ssid" required></div>
+        <div class="form-group"><label>Пароль Wi-Fi (оставьте пустым, чтобы не менять)</label><input type="password" id="pass"></div>
+        <div class="form-group"><label>MQTT Сервер</label><input type="text" id="mqtt_host" required></div>
+        <div class="form-group"><label>MQTT Порт</label><input type="number" id="mqtt_port" required></div>
+        <div class="form-group"><label>MQTT Логин</label><input type="text" id="mqtt_user"></div>
+        <div class="form-group"><label>MQTT Пароль (оставьте пустым, чтобы не менять)</label><input type="password" id="mqtt_pass"></div>
+        <button type="submit" class="ctrl btn-save">Сохранить и перезагрузить</button>
+      </form>
+      <a href="/update" class="btn-ota">Обновление прошивки / LittleFS (OTA)</a>
+    </div>
+  </div>
+
+  <script>
+    let state = { r1: 0, r2: 0 };
+
+    function showTab(name, el) {
+      document.getElementById('tab-main').classList.toggle('hidden', name !== 'main');
+      document.getElementById('tab-settings').classList.toggle('hidden', name !== 'settings');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      if (name === 'settings') loadCfg();
+    }
+
+    function update() {
+      if (document.getElementById('tab-main').classList.contains('hidden')) return;
+      fetch('/data').then(r => r.json()).then(d => {
+        document.getElementById('t').innerText = d.t + ' °C';
+        document.getElementById('h').innerText = d.h + ' %';
+        document.getElementById('p').innerText = d.p + ' мм';
+        document.getElementById('gas').innerText = d.gas;
+        document.getElementById('gasCard').className = d.alarm ? 'card alarm' : 'card';
+        document.getElementById('vib').innerText = d.vib ? 'УДАР!' : 'Норма';
+        document.getElementById('vibCard').className = d.vib ? 'card alarm' : 'card';
+        document.getElementById('snd').innerText = d.snd ? 'ШУМ!' : 'Тихо';
+        document.getElementById('sndCard').className = d.snd ? 'card alarm' : 'card';
+        state.r1 = d.r1; state.r2 = d.r2;
+        setBtn('btn1', d.r1); setBtn('btn2', d.r2);
+      }).catch(() => {});
+    }
+
+    function setBtn(id, val) {
+      const b = document.getElementById(id);
+      b.innerText = val ? 'Включено' : 'Выключено';
+      b.className = val ? 'ctrl on' : 'ctrl';
+    }
+
+    function toggle(num) {
+      const next = state['r' + num] ? 0 : 1;
+      fetch(`/cmd?r=${num}&s=${next}`, { method: 'POST' }).then(() => setTimeout(update, 200));
+    }
+
+    function loadCfg() {
+      fetch('/get_cfg').then(r => r.json()).then(c => {
+        document.getElementById('ssid').value = c.ssid;
+        document.getElementById('mqtt_host').value = c.mqtt_host;
+        document.getElementById('mqtt_port').value = c.mqtt_port;
+        document.getElementById('mqtt_user').value = c.mqtt_user;
+      });
+    }
+
+    function saveCfg(e) {
+      e.preventDefault();
+      const fd = new URLSearchParams();
+      ['ssid', 'pass', 'mqtt_host', 'mqtt_port', 'mqtt_user', 'mqtt_pass'].forEach(id => {
+        fd.append(id, document.getElementById(id).value);
+      });
+      fetch('/save_cfg', { method: 'POST', body: fd }).then(() => {
+        alert('Настройки сохранены! Плата перезагружается.');
+      });
+    }
+
+    setInterval(update, 2000);
+    update();
+  </script>
+</body>
+</html>
