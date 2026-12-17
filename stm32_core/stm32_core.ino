@@ -14,8 +14,8 @@
 #define RELAY2_PIN PB13
 
 #define GAS_THRESHOLD 1800
+#define SerialESP Serial2
 
-HardwareSerial SerialESP(PA3, PA2); // RX=PA3, TX=PA2
 DHT dht(DHTPIN, DHTTYPE);
 Adafruit_BMP280 bmp;
 
@@ -56,6 +56,8 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(SOUND_PIN), onSound, CHANGE);
 
   analogReadResolution(12);
+  SerialESP.setRx(PA3);
+  SerialESP.setTx(PA2);
   SerialESP.begin(115200);
   dht.begin();
 
@@ -101,7 +103,7 @@ void loop() {
       digitalWrite(RELAY2_PIN, HIGH);
     }
 
-    StaticJsonDocument<256> doc;
+    JsonDocument doc;
     doc["t"] = isnan(temp) ? 0.0 : round(temp * 10) / 10.0;
     doc["h"] = isnan(hum) ? 0.0 : round(hum * 10) / 10.0;
     doc["p"] = round(press * 10) / 10.0;
