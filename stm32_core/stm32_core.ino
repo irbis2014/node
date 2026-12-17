@@ -14,7 +14,7 @@
 #define RELAY2_PIN PB13
 
 #define GAS_THRESHOLD 1800
-#define SerialESP Serial2
+#define SerialESP Serial // Используем стандартный UART1 (TX=PA9, RX=PA10)
 
 DHT dht(DHTPIN, DHTTYPE);
 Adafruit_BMP280 bmp;
@@ -56,8 +56,6 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(SOUND_PIN), onSound, CHANGE);
 
   analogReadResolution(12);
-  SerialESP.setRx(PA3);
-  SerialESP.setTx(PA2);
   SerialESP.begin(115200);
   dht.begin();
 
