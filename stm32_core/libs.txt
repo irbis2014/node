@@ -1,1 +1,5 @@
 
+DHT sensor library
+Adafruit Unified Sensor
+Adafruit BMP280 Library
+ArduinoJson
